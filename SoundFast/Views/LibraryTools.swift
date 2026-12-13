@@ -91,8 +91,22 @@ enum FileFacts {
 
     /// ¿El archivo se puede abrir y reproducir? Se prueba como lo hace el motor.
     static func playable(_ url: URL) -> Bool {
-        guard let file = try? AVAudioFile(forReading: url) else { return false }
-        return file.length > 0 && file.processingFormat.sampleRate > 0
+        guard let file = try? AVAudioFile(forReading: url),
+              file.length > 0, file.processingFormat.sampleRate > 0,
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 4096)
+        else { return false }
+        // Abrir solo lee la cabecera: un archivo dañado puede abrir bien y fallar
+        // al leer el sonido. Se lee un trozo al principio y otro a la mitad.
+        for fraction in [0.0, 0.5] {
+            file.framePosition = AVAudioFramePosition(Double(file.length) * fraction)
+            do {
+                try file.read(into: buffer, frameCount: 4096)
+            } catch {
+                return false
+            }
+            if buffer.frameLength == 0 { return false }
+        }
+        return true
     }
 }
 
@@ -268,10 +282,16 @@ struct DuplicatesSheet: View {
     @State private var loading = true
     @State private var confirmAll = false
     @State private var pendingDelete: Song?
+    /// Cuáles de las canciones repetidas se pueden reproducir (se prueban al abrir).
+    @State private var works: [String: Bool] = [:]
 
-    /// La que se queda en cada grupo: la de mejor calidad (más kbps).
+    /// La que se queda en cada grupo: una que funcione y, entre esas, la de mejor
+    /// calidad (más kbps). Sin esto, una copia dañada con tamaño raro podía salir
+    /// como "mejor calidad" y se borraba la buena.
     private func best(_ g: DuplicateFinder.Group) -> Song {
-        g.songs.max { (FileFacts.kbps($0) ?? 0) < (FileFacts.kbps($1) ?? 0) } ?? g.songs[0]
+        let playable = g.songs.filter { works[$0.id] != false }
+        let pool = playable.isEmpty ? g.songs : playable
+        return pool.max { (FileFacts.kbps($0) ?? 0) < (FileFacts.kbps($1) ?? 0) } ?? g.songs[0]
     }
 
     private var extras: [Song] {
@@ -339,7 +359,16 @@ struct DuplicatesSheet: View {
 
     private func load() async {
         let songs = library.songs
-        groups = await Task.detached(priority: .userInitiated) { DuplicateFinder.groups(in: songs) }.value
+        let found = await Task.detached(priority: .userInitiated) { DuplicateFinder.groups(in: songs) }.value
+        // Antes de proponer qué borrar, se prueba cuáles suenan de verdad.
+        let targets = found.flatMap(\.songs).compactMap { s in FileFacts.url(s).map { (s.id, $0) } }
+        let checked = await Task.detached(priority: .userInitiated) {
+            var out: [String: Bool] = [:]
+            for (id, url) in targets { out[id] = FileFacts.playable(url) }
+            return out
+        }.value
+        works = checked
+        groups = found
         loading = false
     }
 
@@ -354,6 +383,8 @@ struct DuplicatesSheet: View {
                         Text(details(s)).font(.mono(11)).foregroundStyle(Ink.dim).lineLimit(1)
                         if s.id == keep.id {
                             Text("SE QUEDA · MEJOR CALIDAD").eyebrow(9, color: prefs.accent.color)
+                        } else if works[s.id] == false {
+                            Text("DAÑADA · NO SE REPRODUCE").eyebrow(9, color: Ink.danger)
                         }
                     }
                     Spacer(minLength: 0)

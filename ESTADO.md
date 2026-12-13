@@ -1,7 +1,7 @@
 # SoundFast — Estado del proyecto
 
 Qué quedó integrado en la app, qué no y qué se descartó.
-Última versión: **0.6.0** · 2026-10-02 · iPhone 16 Pro Max.
+Última versión: **0.6.1** · 2026-12-13 · iPhone 16 Pro Max.
 
 **Leyenda**
 - ✅ Integrado y confirmado por Edgar en el iPhone
@@ -29,7 +29,7 @@ Qué quedó integrado en la app, qué no y qué se descartó.
 |---|---|---|
 | Importar archivos (MP3, M4A, AAC, FLAC, WAV, AIFF) desde Archivos o iCloud | ✅ | Botón `+` en Canciones. Se copian a la carpeta de la app. |
 | Carpeta **SoundFast** visible en Archivos y en "Dispositivos Apple" de Windows | ✅ | Confirmado: lo importado aparece ahí. |
-| Botón **Actualizar** en la biblioteca | ✅ | Avisa cuántas canciones nuevas encontró o cuántas se quitaron. |
+| Botón **Actualizar** en la biblioteca | ✅ | Avisa cuántas canciones nuevas encontró o cuántas se quitaron. Desde 0.6.1, si la carpeta no se puede leer no vacía la biblioteca ni las listas. |
 | Actualización automática al volver a la app | 🧪 | |
 | Biblioteca de Música del iPhone (canciones descargadas o pasadas con iTunes) | 🧪 | Solo las que no tienen DRM. |
 | "Abrir en SoundFast" desde otras apps (WhatsApp, Telegram…) | 🧪 | |
@@ -69,6 +69,7 @@ Qué quedó integrado en la app, qué no y qué se descartó.
 | Pausa y reanudación con llamadas, alarmas y Siri | 🧪 | |
 | Salida de audio: AirPlay o Bluetooth | 🧪 | Botón en la reproducción y en Ajustes. |
 | Recordar la canción, la posición y la cola al reabrir la app | ✅ | |
+| Retomar donde iba después de una llamada, un video u otra app (antes empezaba la canción de cero) | 🧪 | 0.6.1 |
 | Fundido entre canciones al terminar solas (0–12 s) | ✅ | Confirmado: se siente suave. |
 | Fundido al cambiar de canción a mano | ✅ | La canción actual sigue completa hasta que la nueva está lista y ahí se cruzan. |
 | Reproducción sin pausas (gapless) | 🧪 | Solo entre canciones del mismo formato. |
@@ -143,8 +144,8 @@ Qué quedó integrado en la app, qué no y qué se descartó.
 | Descargar todas las portadas que faltan | 🧪 | Unas 20 consultas por minuto (límite de Apple); se puede detener. |
 | Portada desde Fotos | 🧪 | |
 | Limpiar títulos (vista previa, elegir, historial y deshacer) | 🧪 | Ajustes → Biblioteca. No toca el archivo. |
-| Canciones duplicadas (mismo título y ±3 s) | 🧪 | Se queda la de mejor calidad. |
-| Formatos y archivos: filtrar, verificar si funcionan y borrar | 🧪 | |
+| Canciones duplicadas (mismo título y ±3 s) | 🧪 | Se queda la de mejor calidad. Desde 0.6.1 prueba cuáles suenan: nunca deja una dañada en lugar de la buena, marca las dañadas y agrupa también las copias sin duración. |
+| Formatos y archivos: filtrar, verificar si funcionan y borrar | 🧪 | Desde 0.6.1 también lee el sonido, no solo la cabecera: detecta archivos dañados que abren pero no suenan. |
 | Editar título, artista, álbum, género, año y pista | 🧪 | Se guarda en SoundFast; **el archivo no se modifica**. |
 
 ---
@@ -185,5 +186,6 @@ Qué quedó integrado en la app, qué no y qué se descartó.
 | 0.5 | 8 | Vidrio en barras y reproducción, editar información, +36 dB. |
 | 0.5.1 | — | Pantalla de reproducción partida en piezas, biblioteca más liviana. |
 | 0.6.0 | — | Subir la reproducción con el dedo, perfiles por salida, selección múltiple, limpiar títulos, duplicadas, formatos, encabezado y presentación. |
+| 0.6.1 | — | Retomar la canción donde iba tras llamadas o videos; detección más fina de archivos dañados; duplicadas que no borran la buena; la biblioteca no se vacía si la carpeta falla al leerse; pantalla de bloqueo al día tras editar o poner portada. |
 | 0.5.3 | — | Sonido encima de la reproducción, cierre de paneles más liviano, ecualizador apagado no se enciende solo. |
 | 0.5.2 | — | Rendimiento: la biblioteca ya no se encoge ni se redibuja al abrir/cerrar la reproducción; portada con fundido y precargada al deslizar. |

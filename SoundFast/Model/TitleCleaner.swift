@@ -166,20 +166,24 @@ enum DuplicateFinder {
         for (key, list) in buckets where list.count > 1 {
             // Dentro del mismo título, juntas solo si duran casi lo mismo (±3 s):
             // dos versiones distintas de una canción no son duplicadas.
-            let sorted = list.sorted { $0.duration < $1.duration }
-            var cluster: [Song] = [sorted[0]]
-            func flush() {
-                if cluster.count > 1 { result.append(Group(id: key + "#" + cluster[0].id, songs: cluster)) }
-            }
-            for s in sorted.dropFirst() {
-                if let last = cluster.last, abs(s.duration - last.duration) <= 3 {
-                    cluster.append(s)
+            // Las de duración desconocida (casi siempre copias dañadas que no se
+            // pudieron leer) se suman al primer grupo de ese título.
+            let unknown = list.filter { $0.duration <= 1 }
+            let sorted = list.filter { $0.duration > 1 }.sorted { $0.duration < $1.duration }
+            var clusters: [[Song]] = []
+            for s in sorted {
+                if let last = clusters.last?.last, abs(s.duration - last.duration) <= 3 {
+                    clusters[clusters.count - 1].append(s)
                 } else {
-                    flush()
-                    cluster = [s]
+                    clusters.append([s])
                 }
             }
-            flush()
+            if !unknown.isEmpty {
+                if clusters.isEmpty { clusters.append(unknown) } else { clusters[0] += unknown }
+            }
+            for cluster in clusters where cluster.count > 1 {
+                result.append(Group(id: key + "#" + cluster[0].id, songs: cluster))
+            }
         }
         return result.sorted { $0.songs[0].title.localizedCaseInsensitiveCompare($1.songs[0].title) == .orderedAscending }
     }

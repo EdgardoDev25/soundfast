@@ -263,6 +263,8 @@ final class PlayerController: ObservableObject {
         }
         queue = queue.filter { library.song($0) != nil }
         ctxIds = ctxIds.filter { library.song($0) != nil }
+        // Título editado o portada descargada: que se vea también en la pantalla de bloqueo.
+        updateNowPlaying()
         measureLibrary()
     }
 
@@ -404,6 +406,8 @@ final class PlayerController: ObservableObject {
                 isPlaying = false
                 clock.position = engine.currentTime
                 updateNowPlaying()
+                // Si iOS cierra la app durante la llamada, al abrirla vuelve a este punto.
+                saveState()
             }
         case .ended:
             let opts = AVAudioSession.InterruptionOptions(rawValue: options ?? 0)

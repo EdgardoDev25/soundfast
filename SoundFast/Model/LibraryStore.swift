@@ -225,6 +225,18 @@ final class LibraryStore: ObservableObject {
         let found = await Task.detached(priority: .userInitiated) {
             await LibraryScanner.scan(existing: existing, includeLibrary: includeLibrary)
         }.value
+        // Si de golpe no aparece ningún archivo pero antes había, lo más probable es que
+        // la carpeta no se pudo leer en ese momento (no que se borró todo). Aplicar ese
+        // resultado vaciaría la biblioteca y además sacaría las canciones de favoritos
+        // y de todas las listas, sin vuelta atrás. Mejor no tocar nada.
+        let hadFiles = byId.values.contains { $0.isImportedFile }
+        let foundFiles = found.contains { $0.isImportedFile }
+        if hadFiles, !foundFiles {
+            isScanning = false
+            lastScan = Date()
+            if announce { notice = "No se pudo leer la carpeta de SoundFast · no se cambió nada" }
+            return
+        }
         // Al volver a la app se reescanea siempre, y casi siempre sale lo mismo.
         // Reordenar la biblioteca entera (comparación por idioma, cara) y rehacer
         // los índices para nada se sentía como un frenazo al entrar.

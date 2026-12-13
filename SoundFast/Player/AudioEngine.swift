@@ -240,6 +240,9 @@ final class AudioEngine {
     /// Tiempo actual de la canción en segundos.
     var currentTime: Double {
         guard isPlaying else { return pausedTime }
+        // Si iOS detuvo el motor (llamada, video en otra app), el reproductor ya no
+        // sabe en qué va y `locate` devolvería el inicio de la canción. Vale lo último medido.
+        guard positionIsLive(active) else { return lastTime }
         if let loc = locate(active), loc.item.songId == currentSongId {
             return Double(loc.frame) / loc.item.rate
         }
@@ -462,6 +465,14 @@ final class AudioEngine {
         fadeOut = nil
     }
 
+    /// El plato puede decir en qué va: el motor corre y ya hay tiempo de reproducción.
+    private func positionIsLive(_ deck: Deck) -> Bool {
+        guard engine.isRunning,
+              let nodeTime = deck.node.lastRenderTime,
+              deck.node.playerTime(forNodeTime: nodeTime) != nil else { return false }
+        return true
+    }
+
     /// Qué pista suena en un plato y en qué cuadro del archivo va.
     private func locate(_ deck: Deck) -> (item: Item, frame: AVAudioFramePosition)? {
         guard let first = deck.items.first else { return nil }
@@ -497,6 +508,9 @@ final class AudioEngine {
         guard isPlaying, !isLoading else { return }
 
         let deck = active
+        // Motor detenido por iOS o recién arrancando: no se toca la posición guardada
+        // (antes se pisaba con el inicio de la canción y al volver empezaba de cero).
+        guard positionIsLive(deck) else { return }
         guard let loc = locate(deck) else {
             // Se acabó todo lo programado en el plato activo.
             guard fadeOut == nil, !lookaheadBusy else { return }
